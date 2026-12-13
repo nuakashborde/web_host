@@ -1,0 +1,119 @@
+/* Pictures page: same look as the music and writing pages. */
+
+:root {
+	--bg: #1b1f22;
+	--border: rgba(255, 255, 255, 0.12);
+	--muted: rgba(255, 255, 255, 0.55);
+}
+
+* { box-sizing: border-box; }
+
+body {
+	margin: 0;
+	color: #fff;
+	background: radial-gradient(ellipse at top, rgba(255, 255, 255, 0.06), transparent 60%), var(--bg);
+	background-color: var(--bg);
+	min-height: 100vh;
+	font-family: "Source Sans Pro", sans-serif;
+	font-weight: 300;
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+.page { max-width: 1180px; margin: 0 auto; padding: 1.25rem 1.25rem 4rem; }
+
+.topbar { display: flex; justify-content: space-between; align-items: center; }
+.back { font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); transition: color 0.2s; }
+.back:hover { color: #fff; }
+
+.hero { text-align: center; padding: 2.5rem 0 1.75rem; }
+.hero h1 {
+	margin: 0;
+	font-size: clamp(2.2rem, 6vw, 3.25rem);
+	font-weight: 600;
+	letter-spacing: 0.5rem;
+	padding-left: 0.5rem;
+}
+
+/* Tag filters */
+
+.tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-bottom: 2rem; }
+.tag {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 0.4rem;
+	padding: 0.35rem 0.9rem;
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	font-size: 0.8rem;
+	letter-spacing: 0.05em;
+	color: var(--muted);
+	transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.tag span { font-size: 0.7rem; opacity: 0.7; }
+.tag:hover { color: #fff; border-color: rgba(255, 255, 255, 0.4); }
+.tag[aria-pressed="true"] { background: #fff; color: #111; border-color: #fff; }
+.tag.small { padding: 0.15rem 0.6rem; font-size: 0.72rem; }
+
+/* Wall */
+
+.wall { display: flex; gap: 0.9rem; align-items: flex-start; }
+.col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.9rem; }
+
+.pic { display: block; width: 100%; border-radius: 6px; overflow: hidden; background: #111416; }
+.pic img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s, opacity 0.3s; }
+.pic:hover img { transform: scale(1.03); }
+
+.placeholder {
+	width: 100%;
+	height: 100%;
+	display: flex;
+	align-items: flex-end;
+	padding: 0.75rem;
+	background: linear-gradient(150deg, hsl(var(--hue) 35% 32%), hsl(calc(var(--hue) + 40) 30% 16%));
+	transition: filter 0.3s;
+}
+.placeholder span { font-size: 0.8rem; color: rgba(255, 255, 255, 0.7); text-align: left; }
+.pic:hover .placeholder { filter: brightness(1.15); }
+
+.empty { text-align: center; color: var(--muted); }
+
+/* Viewer */
+
+.viewer {
+	position: fixed;
+	inset: 0;
+	z-index: 10;
+	display: none;
+	align-items: center;
+	justify-content: center;
+	gap: 1rem;
+	padding: 1.5rem;
+	background: rgba(10, 12, 14, 0.94);
+}
+.viewer.open { display: flex; }
+.viewer figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0.9rem; max-width: min(1100px, 100%); }
+/* As large as fits: 78% of the screen height, or the screen width for wide photos (--r = width / height) */
+.frame { width: min(84vw, 1100px, calc(78vh * var(--r))); border-radius: 6px; overflow: hidden; background: #111416; }
+.frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+figcaption { text-align: center; max-width: 40rem; }
+figcaption strong { font-weight: 600; font-size: 1.05rem; }
+figcaption .date { color: var(--muted); font-size: 0.85rem; margin-left: 0.5rem; }
+figcaption p { margin: 0.35rem 0 0; color: rgba(255, 255, 255, 0.75); }
+.ptags { display: flex; gap: 0.35rem; justify-content: center; margin-top: 0.5rem; flex-wrap: wrap; }
+
+.close { position: absolute; top: 1rem; right: 1.25rem; font-size: 2rem; line-height: 1; color: var(--muted); }
+.nav { font-size: 3rem; line-height: 1; color: var(--muted); padding: 0 0.5rem; flex-shrink: 0; }
+.close:hover, .nav:hover { color: #fff; }
+
+@media (max-width: 700px) {
+	.hero h1 { letter-spacing: 0.3rem; }
+	.wall, .col { gap: 0.6rem; }
+	.frame { width: min(92vw, calc(66vh * var(--r))); }
+	.nav { position: absolute; bottom: 1rem; font-size: 2.5rem; }
+	.prev { left: 1rem; }
+	.next { right: 1rem; }
+}
