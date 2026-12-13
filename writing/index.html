@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>writing · Akash's Website</title>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,300italic,600" />
+	<link rel="stylesheet" href="writing.css" />
+</head>
+<body>
+<div class="page">
+
+	<nav class="topbar">
+		<a class="back" href="../#">&larr; home</a>
+		<a class="subscribe" id="subscribe" href="https://akashborde.substack.com/subscribe" target="_blank" rel="noopener">subscribe</a>
+	</nav>
+
+	<header class="hero">
+		<h1>writing</h1>
+		<p class="blog" id="blog"></p>
+	</header>
+
+	<!-- Posts come from posts.js. To refresh after publishing: python3 writing/update_posts.py -->
+	<main class="posts" id="posts"></main>
+
+	<footer class="footer">
+		<a id="all" href="https://substack.com/@akashborde" target="_blank" rel="noopener">all posts on Substack &rarr;</a>
+	</footer>
+</div>
+
+<script src="posts.js"></script>
+<script>
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+const when = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+
+const blog = window.BLOG || {};
+if (blog.name) {
+	document.getElementById("blog").innerHTML =
+		`<a href="${esc(blog.url)}" target="_blank" rel="noopener">${esc(blog.name)}</a>, on Substack`;
+}
+
+document.getElementById("posts").innerHTML = (window.POSTS || []).map((p, i) => `
+	<a class="post${i === 0 ? " featured" : ""}" href="${esc(p.url)}" target="_blank" rel="noopener">
+		<div class="cover">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : ""}</div>
+		<div class="text">
+			<h2>${esc(p.title)}</h2>
+			${p.subtitle ? `<p class="sub">${esc(p.subtitle)}</p>` : ""}
+			<p class="meta">${when(p.date)} &middot; ${p.minutes} min read</p>
+		</div>
+	</a>`).join("");
+</script>
+</body>
+</html>
