@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>pictures · Akash's Website</title>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,300italic,600" />
+	<link rel="stylesheet" href="pictures.css" />
+</head>
+<body>
+<div class="page">
+
+	<nav class="topbar">
+		<a class="back" href="../#">&larr; home</a>
+	</nav>
+
+	<header class="hero">
+		<h1>pictures</h1>
+	</header>
+
+	<!-- Tag filters are built from the tags in photos.js -->
+	<div class="tags" id="tags" role="toolbar" aria-label="Filter by tag"></div>
+
+	<main class="wall" id="wall"></main>
+	<p class="empty" id="empty" hidden>No pictures with this tag yet.</p>
+</div>
+
+<!-- Viewer -->
+<div class="viewer" id="viewer" aria-hidden="true">
+	<button class="close" id="close" aria-label="Close">&times;</button>
+	<button class="nav prev" id="prev" aria-label="Previous">&lsaquo;</button>
+	<figure id="figure"></figure>
+	<button class="nav next" id="next" aria-label="Next">&rsaquo;</button>
+</div>
+
+<script src="photos.js"></script>
+<script>
+const PHOTOS = (window.PHOTOS || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+PHOTOS.forEach((p, i) => { p.i = i; p.tags = (p.tags || []).map(t => t.toLowerCase()); });
+
+const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+const when = d => d ? new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+
+// Where each image comes from (see the notes at the top of photos.js)
+function imageUrl(p, big) {
+	if (p.drive) return `https://drive.google.com/thumbnail?id=${encodeURIComponent(p.drive)}&sz=w${big ? 2400 : 900}`;
+	return big ? p.src : (p.thumb || p.src);
+}
+
+// Placeholder for template entries with no image yet
+function placeholder(p) {
+	const hue = (p.i * 47) % 360;
+	return `<div class="placeholder" style="--hue:${hue}"><span>${esc(p.title)}</span></div>`;
+}
+
+function media(p, big) {
+	const url = imageUrl(p, big);
+	return url ? `<img src="${esc(url)}" alt="${esc(p.title)}"${big ? "" : ' loading="lazy"'}>` : placeholder(p);
+}
+
+/* ---------- tags ---------- */
+let active = decodeURIComponent((location.hash.match(/tag=([^&]+)/) || [])[1] || "");
+const counts = {};
+PHOTOS.forEach(p => p.tags.forEach(t => (counts[t] = (counts[t] || 0) + 1)));
+const allTags = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
+if (active && !counts[active]) active = "";
+
+function renderTags() {
+	const btn = (tag, label, n) =>
+		`<button class="tag" data-tag="${esc(tag)}" aria-pressed="${tag === active}">${esc(label)}<span>${n}</span></button>`;
+	document.getElementById("tags").innerHTML =
+		btn("", "all", PHOTOS.length) + allTags.map(t => btn(t, t, counts[t])).join("");
+}
+document.getElementById("tags").addEventListener("click", e => {
+	const b = e.target.closest(".tag");
+	if (!b) return;
+	active = b.dataset.tag === active ? "" : b.dataset.tag;
+	history.replaceState(null, "", active ? `#tag=${encodeURIComponent(active)}` : location.pathname);
+	renderTags();
+	columns = 0;
+	layout();
+});
+
+/* ---------- wall: each picture goes into the shortest column ---------- */
+const wall = document.getElementById("wall");
+let columns = 0, shown = [];
+function layout() {
+	const n = Math.max(2, Math.min(4, Math.floor(wall.clientWidth / 260)));
+	if (n === columns) return;
+	columns = n;
+	shown = PHOTOS.filter(p => !active || p.tags.includes(active));
+	const cols = Array.from({ length: n }, () => ({ h: 0, html: [] }));
+	shown.forEach((p, k) => {
+		const c = cols.reduce((a, b) => (b.h < a.h ? b : a));
+		const ratio = (p.h || 1) / (p.w || 1);
+		c.html.push(`<button class="pic" data-k="${k}" title="${esc(p.title)}" style="aspect-ratio:${p.w || 1} / ${p.h || 1}">${media(p)}</button>`);
+		c.h += ratio + 0.05;
+	});
+	wall.innerHTML = cols.map(c => `<div class="col">${c.html.join("")}</div>`).join("");
+	document.getElementById("empty").hidden = shown.length > 0;
+}
+renderTags();
+layout();
+addEventListener("resize", layout);
+
+/* ---------- viewer ---------- */
+const viewer = document.getElementById("viewer");
+let at = -1;
+function open(k) {
+	at = (k + shown.length) % shown.length;
+	const p = shown[at];
+	document.getElementById("figure").innerHTML = `
+		<div class="frame" style="aspect-ratio:${p.w || 1} / ${p.h || 1}; --r:${(p.w || 1) / (p.h || 1)}">${media(p, true)}</div>
+		<figcaption>
+			<strong>${esc(p.title)}</strong>
+			<span class="date">${when(p.date)}</span>
+			${p.note ? `<p>${esc(p.note)}</p>` : ""}
+			<span class="ptags">${p.tags.map(t => `<button class="tag small" data-go="${esc(t)}">${esc(t)}</button>`).join("")}</span>
+		</figcaption>`;
+	viewer.classList.add("open");
+	viewer.setAttribute("aria-hidden", "false");
+}
+function close() {
+	viewer.classList.remove("open");
+	viewer.setAttribute("aria-hidden", "true");
+	at = -1;
+}
+wall.addEventListener("click", e => { const b = e.target.closest(".pic"); if (b) open(+b.dataset.k); });
+document.getElementById("prev").onclick = () => open(at - 1);
+document.getElementById("next").onclick = () => open(at + 1);
+document.getElementById("close").onclick = close;
+viewer.addEventListener("click", e => {
+	const t = e.target.closest("[data-go]");
+	if (t) { close(); document.querySelector(`#tags [data-tag="${CSS.escape(t.dataset.go)}"]`)?.click(); return; }
+	if (e.target === viewer) close();
+});
+addEventListener("keydown", e => {
+	if (at < 0) return;
+	if (e.key === "Escape") close();
+	if (e.key === "ArrowLeft") open(at - 1);
+	if (e.key === "ArrowRight") open(at + 1);
+});
+</script>
+</body>
+</html>
