@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Music page options · Akash's Website</title>
+	<link rel="stylesheet" href="../../assets/css/fontawesome-all.min.css" />
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,300italic,600" />
+	<style>
+		:root {
+			--bg: #1b1f22;
+			--panel: rgba(255,255,255,0.04);
+			--border: rgba(255,255,255,0.12);
+			--muted: rgba(255,255,255,0.55);
+			--yt: #ff4e45; --ig: #e1306c; --tt: #25f4ee; --fb: #4c8bf5;
+		}
+		* { box-sizing: border-box; }
+		body {
+			margin: 0; color: #fff; background: var(--bg);
+			font-family: "Source Sans Pro", sans-serif; font-weight: 300; line-height: 1.5;
+			-webkit-font-smoothing: antialiased;
+		}
+		a { color: inherit; text-decoration: none; }
+		button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+		.page { max-width: 1120px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+
+		/* ---------- Option switcher (only for comparing; not part of the real page) ---------- */
+		.chooser { text-align: center; margin-bottom: 1.25rem; }
+		.chooser h1 { font-size: 0.8rem; letter-spacing: .25em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0 0 .75rem; }
+		.tabs { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 4px; gap: 4px; flex-wrap: wrap; justify-content: center; }
+		.tabs button { padding: .5rem 1.1rem; border-radius: 999px; font-size: .85rem; font-weight: 600; letter-spacing: .05em; }
+		.tabs button[aria-selected="true"] { background: #fff; color: #111; }
+		.blurb { color: var(--muted); max-width: 40rem; margin: .9rem auto 0; font-size: .95rem; }
+		.note { margin: 1rem auto 0; max-width: 40rem; font-size: .8rem; color: var(--muted); border: 1px dashed var(--border); border-radius: 6px; padding: .5rem .75rem; }
+		.note b { color: #fff; font-weight: 600; }
+
+		/* ---------- Shared header ---------- */
+		.hero { text-align: center; padding: 2rem 0 2rem; border-top: 1px solid var(--border); margin-top: 1.5rem; }
+		.hero h2 { margin: 0; font-size: clamp(2rem, 5vw, 2.8rem); font-weight: 600; letter-spacing: .5rem; text-transform: uppercase; padding-left: .5rem; }
+		.totals { color: var(--muted); margin: .4rem 0 1.2rem; }
+		.totals strong { color: #fff; font-weight: 600; }
+		.socials { list-style: none; padding: 0; margin: 0; display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; }
+		.socials a { display: inline-flex; gap: .5rem; align-items: center; padding: .5rem 1rem; border: 1px solid var(--border); border-radius: 999px; font-size: .72rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; }
+		.socials a:hover { background: rgba(255,255,255,.08); }
+		.icon.brands { font-family: "Font Awesome 5 Brands"; font-style: normal; font-weight: 400; line-height: 1; }
+
+		/* ---------- Stat chips ---------- */
+		.chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
+		.chip { display: inline-flex; align-items: center; gap: .3rem; font-size: .75rem; padding: .15rem .5rem; border-radius: 999px; background: rgba(255,255,255,.07); white-space: nowrap; }
+		.chip .icon { font-size: .75rem; }
+		.chip.yt .icon { color: var(--yt); } .chip.ig .icon { color: var(--ig); }
+		.chip.tt .icon { color: var(--tt); } .chip.fb .icon { color: var(--fb); }
+		.sample { font-style: italic; opacity: .7; }
+
+		/* ---------- Thumbnails ---------- */
+		.thumb { position: relative; overflow: hidden; background: #111416; border-radius: 6px; }
+		.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
+		.tile:hover .thumb img { transform: scale(1.04); }
+		.thumb.v { aspect-ratio: 9 / 16; } .thumb.h { aspect-ratio: 16 / 9; }
+		.play { position: absolute; left: 50%; top: 50%; width: 3rem; height: 3rem; transform: translate(-50%,-50%); border-radius: 50%; border: 1px solid rgba(255,255,255,.85); background: rgba(0,0,0,.35) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 7l9 5-9 5z' fill='white'/%3E%3C/svg%3E") 55% 50% / 45% no-repeat; transition: background-color .2s; }
+		.tile:hover .play { background-color: rgba(0,0,0,.6); }
+		.badge { position: absolute; left: .5rem; bottom: .5rem; font-size: .72rem; font-weight: 600; padding: .15rem .5rem; border-radius: 4px; background: rgba(0,0,0,.65); }
+		.tag { position: absolute; right: .5rem; top: .5rem; font-size: .65rem; letter-spacing: .15em; text-transform: uppercase; padding: .1rem .4rem; border-radius: 3px; background: rgba(0,0,0,.55); }
+		.tile { display: block; width: 100%; text-align: left; }
+		.tile h3 { margin: .55rem 0 0; font-size: .95rem; font-weight: 600; line-height: 1.3; }
+
+		/* ---------- Option A: mixed wall (masonry columns) ---------- */
+		.wall { columns: 4 220px; column-gap: 1rem; }
+		.wall .tile { break-inside: avoid; margin-bottom: 1.25rem; }
+
+		/* ---------- Option B: shelves ---------- */
+		.shelf-head { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 .75rem; }
+		.shelf-head h3 { margin: 0; font-size: .8rem; letter-spacing: .25em; text-transform: uppercase; font-weight: 600; }
+		.shelf-head span { color: var(--muted); font-size: .85rem; }
+		.rail { display: grid; grid-auto-flow: column; grid-auto-columns: 180px; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: .75rem; margin-bottom: 2.5rem; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
+		.rail .tile { scroll-snap-align: start; }
+		.hover-stats { position: absolute; inset: auto 0 0 0; padding: 2rem .5rem .5rem; background: linear-gradient(transparent, rgba(0,0,0,.85)); opacity: 0; transition: opacity .2s; }
+		.tile:hover .hover-stats, .tile:focus-visible .hover-stats { opacity: 1; }
+		.hover-stats .chips { margin-top: 0; }
+		.hover-stats .chip { background: rgba(0,0,0,.45); }
+		.rail .tile:hover .badge { opacity: 0; }
+		.grid-h { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
+
+		/* ---------- Option C: stage + playlist ---------- */
+		.stage-wrap { display: grid; grid-template-columns: 1fr 320px; gap: 1.5rem; align-items: start; }
+		.stage { background: #000; border-radius: 8px; overflow: hidden; display: flex; justify-content: center; align-items: center; height: min(72vh, 640px); }
+		.stage iframe { border: 0; height: 100%; max-width: 100%; }
+		.stage iframe.v { aspect-ratio: 9 / 16; }
+		.stage iframe.h { aspect-ratio: 16 / 9; width: 100%; height: auto; }
+		.stage iframe.ig { width: min(400px, 100%); background: #fff; }
+		.now h3 { margin: 1rem 0 .25rem; font-size: 1.25rem; font-weight: 600; }
+		.table { width: 100%; border-collapse: collapse; margin-top: .75rem; font-size: .9rem; }
+		.table th, .table td { text-align: right; padding: .45rem .6rem; border-bottom: 1px solid var(--border); }
+		.table th:first-child, .table td:first-child { text-align: left; }
+		.table th { font-weight: 600; font-size: .7rem; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); }
+		.table tfoot td { font-weight: 600; border-bottom: 0; }
+		.table a { border-bottom: 1px dotted var(--muted); }
+		.playlist { list-style: none; margin: 0; padding: 0; max-height: min(72vh, 640px); overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+		.playlist li button { display: grid; grid-template-columns: 64px 1fr; gap: .75rem; align-items: center; width: 100%; padding: .6rem; text-align: left; border-bottom: 1px solid var(--border); }
+		.playlist li button:hover { background: rgba(255,255,255,.05); }
+		.playlist li button[aria-current="true"] { background: rgba(255,255,255,.1); }
+		.playlist .mini { width: 64px; height: 64px; border-radius: 4px; overflow: hidden; background: #111; }
+		.playlist .mini img { width: 100%; height: 100%; object-fit: cover; }
+		.playlist .t { font-size: .88rem; font-weight: 600; line-height: 1.25; }
+		.playlist .s { font-size: .75rem; color: var(--muted); }
+		@media (max-width: 820px) { .stage-wrap { grid-template-columns: 1fr; } .stage { height: 70vh; } }
+
+		/* ---------- Pop-up player (A and B) ---------- */
+		.modal { position: fixed; inset: 0; background: rgba(10,12,14,.92); display: none; align-items: center; justify-content: center; padding: 1.5rem; z-index: 10; }
+		.modal.open { display: flex; }
+		.modal-body { display: flex; gap: 1.5rem; align-items: center; max-width: 100%; max-height: 100%; }
+		.modal iframe { border: 0; border-radius: 8px; background: #000; display: block; flex-shrink: 0; max-height: 88vh; }
+		.modal iframe.v { height: min(85vh, 760px); aspect-ratio: 9 / 16; }
+		.modal iframe.h { width: min(70vw, 960px); aspect-ratio: 16 / 9; }
+		.modal iframe.ig { width: min(400px, 92vw); height: min(88vh, 800px); background: #fff; }
+		.modal-info { width: 260px; }
+		.modal-info h3 { margin: 0 0 .5rem; font-size: 1.15rem; font-weight: 600; }
+		.close { position: absolute; top: 1rem; right: 1.25rem; font-size: 2rem; line-height: 1; color: var(--muted); }
+		.close:hover { color: #fff; }
+		@media (max-width: 820px) {
+			.modal-body { flex-direction: column; }
+			.modal iframe.h { width: 92vw; }
+			.modal iframe.v { height: 62vh; }
+			.modal iframe.ig { height: 75vh; }
+			.modal-info { width: min(92vw, 420px); }
+		}
+	</style>
+</head>
+<body>
+<div class="page">
+
+	<div class="chooser">
+		<h1>Music page layout options</h1>
+		<div class="tabs" role="tablist">
+			<button role="tab" data-opt="a" aria-selected="true">A · Mixed wall</button>
+			<button role="tab" data-opt="b" aria-selected="false">B · Shorts shelf + grid</button>
+			<button role="tab" data-opt="c" aria-selected="false">C · Stage + playlist</button>
+		</div>
+		<p class="blurb" id="blurb"></p>
+		<p class="note"><b>About the numbers:</b> YouTube views and Instagram likes are real (taken Dec 12, 2026). TikTok and Facebook numbers are <span class="sample">made-up placeholders</span> shown in italics.</p>
+	</div>
+
+	<header class="hero">
+		<h2>Music</h2>
+		<p class="totals" id="totals"></p>
+		<ul class="socials">
+			<li><a href="https://www.youtube.com/@kashimusicgroup" target="_blank" rel="noopener"><span class="icon brands fa-youtube"></span>YouTube</a></li>
+			<li><a href="https://www.instagram.com/kashimusicgroup" target="_blank" rel="noopener"><span class="icon brands fa-instagram"></span>Instagram</a></li>
+			<li><a href="https://www.tiktok.com/@kashimusicgroup" target="_blank" rel="noopener"><span class="icon brands fa-tiktok"></span>TikTok</a></li>
+			<li><a href="#" target="_blank" rel="noopener"><span class="icon brands fa-facebook-f"></span>Facebook</a></li>
+		</ul>
+	</header>
+
+	<main id="view"></main>
+</div>
+
+<div class="modal" id="modal" aria-hidden="true">
+	<button class="close" id="close" aria-label="Close">&times;</button>
+	<div class="modal-body" id="modal-body"></div>
+</div>
+
+<script>
+/*
+	One list of videos drives every layout.
+	shape:  "v" = vertical (9:16: Shorts, Reels, TikToks), "h" = horizontal (16:9).
+	yt:     YouTube video ID, if it's on YouTube.
+	ig:     Instagram reel code (the part after /reel/), if it's on Instagram.
+	play:   which platform's player to use in the pop-up ("yt" by default, "ig" if there's no YouTube copy
+	        or the Instagram version looks better).
+	thumb:  optional local image to use instead of YouTube's thumbnail (Instagram covers live in ../thumbs/).
+	stats:  one entry per platform. Leave out a number you don't have. sample: true = made-up placeholder.
+*/
+const S = true; // shorthand for "sample"
+const VIDEOS = [
+	{ yt: "oGgxZhTvjD8", shape: "v", title: "Golden (from KPop Demon Hunters) feat. Alice and Alex",
+	  stats: { yt: { views: 1200 }, tt: { views: 9100, likes: 820, sample: S }, fb: { views: 640, likes: 45, sample: S } } },
+	{ yt: "NKs7pD7H2nA", ig: "DfNPb86JBK_", play: "ig", shape: "v", thumb: "../thumbs/ig-DfNPb86JBK_.jpg", title: "Kuch to Hua Hai (feat. Pareen)",
+	  stats: { yt: { views: 57 }, ig: { likes: 106 } } },
+	{ yt: "M2jNHpOW_fc", ig: "DfxlTp4Jswn", shape: "v", thumb: "../thumbs/ig-DfxlTp4Jswn.jpg", title: "Sara Sara Saara Kathu / Main Koi Aisa Geet Gaon (feat. Vaijayanthi)",
+	  stats: { yt: { views: 185 }, ig: { likes: 64 }, tt: { views: 3400, likes: 260, sample: S } } },
+	{ ig: "DeQyNHopg_R", play: "ig", shape: "v", thumb: "../thumbs/ig-DeQyNHopg_R.jpg", title: "Kal Ho Naa Ho (excerpt), Goonj concert",
+	  stats: { ig: { likes: 166 } } },
+	{ yt: "0s1W3xTNuCY", shape: "v", title: "Don't Know Why feat. Isa",
+	  stats: { yt: { views: 117 }, tt: { views: 1500, likes: 140, sample: S } } },
+	{ yt: "A6QXygHJieE", shape: "h", title: "Everything is Romantic - Dancing Through Life",
+	  stats: { yt: { views: 30 }, fb: { views: 150, likes: 22, sample: S } } },
+	{ yt: "8k2yxFcBa6E", ig: "Df6oRvLp778", shape: "v", thumb: "../thumbs/ig-Df6oRvLp778.jpg", title: "Mere Sapno Ki Rani (feat. Baab)",
+	  stats: { yt: { views: 108 }, ig: { likes: 20 }, tt: { views: 2100, likes: 150, sample: S }, fb: { views: 120, likes: 9, sample: S } } },
+	{ ig: "Dex_TkFJDmZ", play: "ig", shape: "v", thumb: "../thumbs/ig-Dex_TkFJDmZ.jpg", title: "Almost Is Never Enough feat. Kavya Verma",
+	  stats: { ig: { likes: 40 } } },
+	{ yt: "kw0kQBdkTPY", shape: "h", title: "Goonj - Kal Ho Naa Ho",
+	  stats: { yt: { views: 103 } } },
+	{ yt: "iOPorvx3FK4", ig: "DeHctlHp4Au", shape: "v", thumb: "../thumbs/ig-DeHctlHp4Au.jpg", title: "Mitwa - Live from LAX",
+	  stats: { yt: { views: 14 }, ig: { likes: 47 }, tt: { views: 780, likes: 55, sample: S } } },
+	{ yt: "v_tt50L0tls", shape: "h", title: "Everything is Romantic - Papageno Papagena",
+	  stats: { yt: { views: 19 }, fb: { views: 90, likes: 11, sample: S } } },
+	{ yt: "J4tAmER3tdU", ig: "DgGxJVURO55", shape: "v", thumb: "../thumbs/ig-DgGxJVURO55.jpg", title: "From the Start (feat. Katie)",
+	  stats: { yt: { views: 12 }, ig: { likes: 59 }, tt: { views: 1100, likes: 96, sample: S } } },
+	{ yt: "FKDPGJOLnNU", shape: "h", title: "Goonj - Mitwa",
+	  stats: { yt: { views: 47 }, fb: { views: 80, likes: 7, sample: S } } },
+	{ yt: "DPSd-42wSF0", shape: "v", title: "Goonj - Ending",
+	  stats: { yt: { views: 14 } } },
+];
+VIDEOS.forEach(v => { v.key = v.yt || v.ig; v.play = v.play || (v.yt ? "yt" : "ig"); });
+
+const PLATFORMS = {
+	yt: { name: "YouTube", icon: "fa-youtube" },
+	ig: { name: "Instagram", icon: "fa-instagram" },
+	tt: { name: "TikTok", icon: "fa-tiktok" },
+	fb: { name: "Facebook", icon: "fa-facebook-f" },
+};
+
+const BLURBS = {
+	a: "Vertical and horizontal videos share one wall; each keeps its own shape, so nothing gets cropped or letterboxed. Hover a video to see its views on each platform. Click to play in a pop-up sized to the video.",
+	b: "Vertical videos get their own swipeable shelf at the top (like YouTube Shorts or Instagram Reels); full horizontal performances sit in a grid below. Thumbnails show total views; hover a Short for the per-platform breakdown. Plays in a pop-up.",
+	c: "One big player that reshapes for vertical or horizontal videos, with a scrollable playlist beside it. Under the player, a table shows views and likes on every platform the video is posted to. Nobody leaves the page.",
+};
+
+/* ---------- helpers ---------- */
+const fmt = n => n >= 1e6 ? (n/1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e3 ? (n/1e3).toFixed(1).replace(/\.0$/, "") + "K" : String(n);
+const total = v => Object.values(v.stats).reduce((s, p) => s + (p.views || 0), 0);
+const totalLikes = v => Object.values(v.stats).reduce((s, p) => s + (p.likes || 0), 0);
+const anySample = v => Object.values(v.stats).some(p => p.sample);
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+const embed = (v, autoplay) => v.play === "ig"
+	? `https://www.instagram.com/reel/${v.ig}/embed/`
+	: `https://www.youtube-nocookie.com/embed/${v.yt}?rel=0&playsinline=1${autoplay ? "&autoplay=1" : ""}`;
+const postUrl = (v, key) =>
+	key === "yt" ? (v.shape === "v" ? `https://www.youtube.com/shorts/${v.yt}` : `https://www.youtube.com/watch?v=${v.yt}`) :
+	key === "ig" ? `https://www.instagram.com/reel/${v.ig}/` : "#";
+
+// YouTube has several thumbnail files per video and not every one exists. Try the best vertical
+// ones first for Shorts, then the standard one. A missing file may come back as a 120×90 gray
+// placeholder instead of an error, so treat tiny images as missing too.
+function thumbList(v) {
+	const list = v.thumb ? [v.thumb] : [];
+	if (v.yt) {
+		const base = `https://i.ytimg.com/vi/${v.yt}/`;
+		list.push(...(v.shape === "v" ? ["oardefault", "oar2", "hqdefault"] : ["hqdefault"]).map(f => base + f + ".jpg"));
+	}
+	return list;
+}
+function nextThumb(el) {
+	const list = el.dataset.srcs.split(" ");
+	const i = list.indexOf(el.getAttribute("src")) + 1;
+	if (i > 0 && i < list.length) el.setAttribute("src", list[i]);
+}
+function img(v) {
+	const list = thumbList(v);
+	return `<img alt="" src="${list[0]}" data-srcs="${list.join(" ")}" onerror="nextThumb(this)" onload="if(this.naturalWidth<=120)nextThumb(this)">`;
+}
+function chips(v) {
+	return `<div class="chips">` + Object.entries(v.stats).map(([k, p]) =>
+		`<span class="chip ${k}${p.sample ? " sample" : ""}" title="${PLATFORMS[k].name} ${p.views != null ? "views" : "likes"}"><span class="icon brands ${PLATFORMS[k].icon}"></span>${p.views != null ? fmt(p.views) : "&#9829; " + fmt(p.likes)}</span>`
+	).join("") + `</div>`;
+}
+function statsTable(v) {
+	const rows = Object.entries(v.stats).map(([k, p]) => `
+		<tr${p.sample ? ' class="sample"' : ""}>
+			<td><span class="icon brands ${PLATFORMS[k].icon}" style="color:var(--${k})"></span>&nbsp; <a href="${postUrl(v, k)}" target="_blank" rel="noopener">${PLATFORMS[k].name}</a></td>
+			<td>${p.views != null ? fmt(p.views) : "&mdash;"}</td><td>${p.likes != null ? fmt(p.likes) : "&mdash;"}</td>
+		</tr>`).join("");
+	const likes = totalLikes(v);
+	return `<table class="table"><thead><tr><th>Platform</th><th>Views</th><th>Likes</th></tr></thead>
+		<tbody>${rows}</tbody>
+		<tfoot><tr${anySample(v) ? ' class="sample"' : ""}><td>Total</td><td>${total(v) ? fmt(total(v)) : "&mdash;"}</td><td>${likes ? fmt(likes) : "&mdash;"}</td></tr></tfoot></table>`;
+}
+function tile(v, opts = {}) {
+	return `<button class="tile" data-id="${v.key}">
+		<div class="thumb ${v.shape}">${img(v)}<span class="play"></span>
+			${opts.badge ? `<span class="badge${anySample(v) ? " sample" : ""}">${total(v) ? fmt(total(v)) + " views" : "&#9829; " + fmt(totalLikes(v))}</span>` : ""}
+			${opts.tag ? `<span class="tag">${v.shape === "v" ? "Short" : "Full"}</span>` : ""}
+			${opts.hoverStats ? `<div class="hover-stats">${chips(v)}</div>` : ""}
+		</div>
+		<h3>${esc(v.title)}</h3>
+		${opts.chips ? chips(v) : ""}
+	</button>`;
+}
+
+/* ---------- layouts ---------- */
+const LAYOUTS = {
+	a() {
+		return `<div class="wall">${VIDEOS.map(v => tile(v, { hoverStats: true, tag: true })).join("")}</div>`;
+	},
+	b() {
+		const v = VIDEOS.filter(x => x.shape === "v"), h = VIDEOS.filter(x => x.shape === "h");
+		return `
+			<div class="shelf-head"><h3>Shorts &amp; Reels</h3><span>${v.length} videos · scroll &rarr;</span></div>
+			<div class="rail">${v.map(x => tile(x, { badge: true, hoverStats: true })).join("")}</div>
+			<div class="shelf-head"><h3>Full performances</h3><span>${h.length} videos</span></div>
+			<div class="grid-h">${h.map(x => tile(x, { badge: true, chips: true })).join("")}</div>`;
+	},
+	c() {
+		return `
+			<div class="stage-wrap">
+				<div>
+					<div class="stage" id="stage"></div>
+					<div class="now" id="now"></div>
+				</div>
+				<ul class="playlist">${VIDEOS.map(v => `
+					<li><button data-pick="${v.key}">
+						<span class="mini">${img(v)}</span>
+						<span><span class="t">${esc(v.title)}</span><br>
+						<span class="s${anySample(v) ? " sample" : ""}">${v.shape === "v" ? "Vertical" : "Horizontal"} · ${total(v) ? fmt(total(v)) + " views" : "&#9829; " + fmt(totalLikes(v))}</span></span>
+					</button></li>`).join("")}
+				</ul>
+			</div>`;
+	},
+};
+
+/* ---------- Option C: stage ---------- */
+function pick(id, autoplay) {
+	const v = VIDEOS.find(x => x.key === id);
+	document.getElementById("stage").innerHTML =
+		`<iframe class="${v.play === "ig" ? "ig" : v.shape}" src="${embed(v, autoplay)}" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe>`;
+	document.getElementById("now").innerHTML = `<h3>${esc(v.title)}</h3>${statsTable(v)}`;
+	document.querySelectorAll("[data-pick]").forEach(b => b.setAttribute("aria-current", b.dataset.pick === id));
+}
+
+/* ---------- Pop-up player ---------- */
+const modal = document.getElementById("modal");
+function openModal(id) {
+	const v = VIDEOS.find(x => x.key === id);
+	document.getElementById("modal-body").innerHTML = `
+		<iframe class="${v.play === "ig" ? "ig" : v.shape}" src="${embed(v, true)}" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe>
+		<div class="modal-info"><h3>${esc(v.title)}</h3>${statsTable(v)}</div>`;
+	modal.classList.add("open");
+	modal.setAttribute("aria-hidden", "false");
+}
+function closeModal() {
+	modal.classList.remove("open");
+	modal.setAttribute("aria-hidden", "true");
+	document.getElementById("modal-body").innerHTML = ""; // stops playback
+}
+document.getElementById("close").onclick = closeModal;
+modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+/* ---------- wiring ---------- */
+function show(opt) {
+	document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.opt === opt));
+	document.getElementById("blurb").textContent = BLURBS[opt];
+	document.getElementById("view").innerHTML = LAYOUTS[opt]();
+	if (opt === "c") pick(VIDEOS[0].key, false);
+	history.replaceState(null, "", "#" + opt);
+}
+document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("[data-opt]"); if (b) show(b.dataset.opt); });
+document.getElementById("view").addEventListener("click", e => {
+	const t = e.target.closest("[data-id]"); if (t) return openModal(t.dataset.id);
+	const p = e.target.closest("[data-pick]"); if (p) pick(p.dataset.pick, true);
+});
+
+const grand = VIDEOS.reduce((s, v) => s + total(v), 0);
+document.getElementById("totals").innerHTML = `${VIDEOS.length} videos · <strong class="sample">${fmt(grand)}</strong> views across all platforms`;
+show(["a", "b", "c"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "a");
+</script>
+</body>
+</html>

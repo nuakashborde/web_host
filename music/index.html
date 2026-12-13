@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>music · Akash's Website</title>
+	<link rel="stylesheet" href="../assets/css/fontawesome-all.min.css" />
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,300italic,600" />
+	<link rel="stylesheet" href="music.css" />
+</head>
+<body>
+<div class="page">
+
+	<nav class="topbar">
+		<a class="back" href="../#">&larr; home</a>
+		<ul class="socials">
+			<li><a href="https://www.youtube.com/@kashimusicgroup" target="_blank" rel="noopener" title="YouTube"><span class="icon brands fa-youtube"></span><span class="label">YouTube</span></a></li>
+			<li><a href="https://www.instagram.com/kashimusicgroup" target="_blank" rel="noopener" title="Instagram"><span class="icon brands fa-instagram"></span><span class="label">Instagram</span></a></li>
+			<li><a href="https://www.tiktok.com/@kashimusicgroup" target="_blank" rel="noopener" title="TikTok"><span class="icon brands fa-tiktok"></span><span class="label">TikTok</span></a></li>
+			<!-- Facebook: put the page link in href and uncomment
+			<li><a href="https://www.facebook.com/YOUR_PAGE" target="_blank" rel="noopener" title="Facebook"><span class="icon brands fa-facebook-f"></span><span class="label">Facebook</span></a></li>
+			-->
+		</ul>
+	</nav>
+
+	<header class="hero">
+		<h1>music</h1>
+	</header>
+
+	<!-- Videos come from videos.js -->
+	<main class="wall" id="wall"></main>
+</div>
+
+<div class="modal" id="modal" aria-hidden="true">
+	<button class="close" id="close" aria-label="Close">&times;</button>
+	<div class="modal-body" id="modal-body"></div>
+</div>
+
+<script src="videos.js"></script>
+<script>
+const VIDEOS = window.VIDEOS;
+VIDEOS.forEach(v => {
+	v.key = v.yt || v.ig;
+	v.play = v.play || (v.yt ? "yt" : "ig");
+	v.stats = v.stats || {};
+	// Popularity across platforms. Instagram only shows likes, and a like is worth roughly
+	// 10 views (a typical like rate), so likes count 10x. Adjust LIKE_WEIGHT if that feels off.
+	const LIKE_WEIGHT = 10;
+	v.score = Object.values(v.stats).reduce((s, p) => s + (p.views || 0) + (p.likes || 0) * LIKE_WEIGHT, 0);
+});
+
+// Most popular first, but never three of the same shape in a row: after two vertical (or two
+// horizontal) videos, the most popular video of the other shape comes next, so the wall stays mixed.
+function mixedByPopularity(list) {
+	const rest = [...list].sort((a, b) => b.score - a.score);
+	const out = [];
+	while (rest.length) {
+		const [a, b] = out.slice(-2);
+		let i = 0;
+		if (a && b && a.shape === b.shape) {
+			const j = rest.findIndex(v => v.shape !== a.shape);
+			if (j > 0) i = j;
+		}
+		out.push(rest.splice(i, 1)[0]);
+	}
+	return out;
+}
+const ORDERED = mixedByPopularity(VIDEOS);
+
+const PLATFORMS = {
+	yt: { name: "YouTube", icon: "fa-youtube" },
+	ig: { name: "Instagram", icon: "fa-instagram" },
+	tt: { name: "TikTok", icon: "fa-tiktok" },
+	fb: { name: "Facebook", icon: "fa-facebook-f" },
+};
+
+/* ---------- helpers ---------- */
+const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M"
+	: n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K" : String(n);
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+const byKey = k => VIDEOS.find(v => v.key === k);
+
+const playerUrl = v => v.play === "ig"
+	? `https://www.instagram.com/reel/${v.ig}/embed/`
+	: `https://www.youtube-nocookie.com/embed/${v.yt}?rel=0&playsinline=1&autoplay=1`;
+const previewUrl = v =>
+	`https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&mute=1&controls=0&loop=1&playlist=${v.yt}&playsinline=1&rel=0&iv_load_policy=3&disablekb=1`;
+const postUrl = (v, k) =>
+	k === "yt" ? (v.shape === "v" ? `https://www.youtube.com/shorts/${v.yt}` : `https://www.youtube.com/watch?v=${v.yt}`)
+	: k === "ig" ? `https://www.instagram.com/reel/${v.ig}/` : null;
+
+// YouTube has several thumbnail sizes and not every one exists for every video. Try the best first.
+// A missing one can come back as a 120x90 gray placeholder rather than an error, so tiny images count as missing.
+function thumbList(v) {
+	const list = v.thumb ? [v.thumb] : [];
+	if (v.yt) {
+		const base = `https://i.ytimg.com/vi/${v.yt}/`;
+		list.push(...(v.shape === "v" ? ["oardefault", "oar2", "hqdefault"] : ["hq720", "hqdefault"]).map(f => base + f + ".jpg"));
+	}
+	return list;
+}
+function nextThumb(el) {
+	const list = el.dataset.srcs.split(" ");
+	const i = list.indexOf(el.getAttribute("src")) + 1;
+	if (i > 0 && i < list.length) el.setAttribute("src", list[i]);
+}
+
+function chips(v) {
+	const parts = Object.entries(v.stats).filter(([, p]) => p && (p.views != null || p.likes != null)).map(([k, p]) =>
+		`<span class="chip ${k}" title="${PLATFORMS[k].name} ${p.views != null ? "views" : "likes"}">` +
+		`<span class="icon brands ${PLATFORMS[k].icon}"></span>${p.views != null ? fmt(p.views) : "&#9829; " + fmt(p.likes)}</span>`);
+	return parts.length ? `<div class="hover-stats"><div class="chips">${parts.join("")}</div></div>` : "";
+}
+
+function statsTable(v) {
+	const rows = Object.entries(v.stats).map(([k, p]) => {
+		const url = postUrl(v, k);
+		const name = url ? `<a href="${url}" target="_blank" rel="noopener">${PLATFORMS[k].name}</a>` : PLATFORMS[k].name;
+		return `<tr><td><span class="icon brands ${PLATFORMS[k].icon}" style="color:var(--${k})"></span>&nbsp; ${name}</td>
+			<td>${p.views != null ? fmt(p.views) : "&mdash;"}</td><td>${p.likes != null ? fmt(p.likes) : "&mdash;"}</td></tr>`;
+	});
+	// Platforms the video is on but with no numbers yet still get a link
+	if (v.ig && !v.stats.ig) rows.push(`<tr><td><span class="icon brands fa-instagram" style="color:var(--ig)"></span>&nbsp; <a href="${postUrl(v, "ig")}" target="_blank" rel="noopener">Instagram</a></td><td>&mdash;</td><td>&mdash;</td></tr>`);
+	return `<table class="table"><thead><tr><th>Platform</th><th>Views</th><th>Likes</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+}
+
+function tile(v) {
+	const list = thumbList(v);
+	return `<button class="tile" data-key="${v.key}" title="${esc(v.title)}" aria-label="${esc(v.title)}">
+		<div class="thumb ${v.shape}">
+			<img alt="" loading="lazy" src="${list[0]}" data-srcs="${list.join(" ")}" onerror="nextThumb(this)" onload="if(this.naturalWidth<=120)nextThumb(this)">
+			<span class="play"></span>
+			${chips(v)}
+		</div>
+	</button>`;
+}
+
+/* ---------- wall: most popular first, each video goes into the shortest column ---------- */
+const wall = document.getElementById("wall");
+let columns = 0;
+function layout() {
+	const n = Math.max(2, Math.min(5, Math.floor(wall.clientWidth / 230)));
+	if (n === columns) return;
+	columns = n;
+	const cols = Array.from({ length: n }, () => ({ h: 0, html: [] }));
+	ORDERED.forEach(v => {
+		const c = cols.reduce((a, b) => (b.h < a.h ? b : a));
+		c.html.push(tile(v));
+		c.h += (v.shape === "v" ? 16 / 9 : 9 / 16) + 0.06; // thumbnail height + gap, in column widths
+	});
+	wall.innerHTML = cols.map(c => `<div class="col">${c.html.join("")}</div>`).join("");
+}
+layout();
+addEventListener("resize", layout);
+
+/* ---------- hover to preview (muted, YouTube videos only; Instagram's player can't do this) ---------- */
+if (matchMedia("(hover: hover)").matches) {
+	let timer = null, current = null;
+	const stop = () => {
+		clearTimeout(timer);
+		if (current) {
+			current.classList.remove("previewing");
+			current.querySelector(".preview")?.remove();
+			current = null;
+		}
+	};
+	wall.addEventListener("mouseover", e => {
+		const t = e.target.closest(".tile");
+		if (t === current) return;
+		stop();
+		if (!t) return;
+		const v = byKey(t.dataset.key);
+		if (!v.yt || v.play === "ig") return;
+		current = t;
+		timer = setTimeout(() => {
+			const f = document.createElement("iframe");
+			f.className = "preview";
+			f.src = previewUrl(v);
+			f.allow = "autoplay; encrypted-media";
+			f.tabIndex = -1;
+			// Fade in a couple of seconds after loading, once YouTube has hidden its title and buttons
+			f.onload = () => setTimeout(() => f.classList.add("ready"), 2000);
+			t.querySelector(".thumb").insertBefore(f, t.querySelector(".play"));
+			t.classList.add("previewing");
+		}, 350);
+	});
+	wall.addEventListener("mouseleave", stop);
+}
+
+/* ---------- pop-up player ---------- */
+const modal = document.getElementById("modal");
+function openModal(v) {
+	const cls = v.play === "ig" ? "ig" : v.shape;
+	document.getElementById("modal-body").innerHTML = `
+		<iframe class="${cls}" src="${playerUrl(v)}" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe>
+		<div class="modal-info"><h3>${esc(v.title)}</h3>${statsTable(v)}</div>`;
+	modal.classList.add("open");
+	modal.setAttribute("aria-hidden", "false");
+}
+function closeModal() {
+	modal.classList.remove("open");
+	modal.setAttribute("aria-hidden", "true");
+	document.getElementById("modal-body").innerHTML = ""; // stops playback
+}
+wall.addEventListener("click", e => {
+	const t = e.target.closest(".tile");
+	if (t) openModal(byKey(t.dataset.key));
+});
+document.getElementById("close").onclick = closeModal;
+modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
+addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+</script>
+</body>
+</html>
